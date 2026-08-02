@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteLog | 走った道を記録して、そのまま1冊に。</title>
+<meta name="description" content="サイクリング・ランニング・ウォーキング・ツーリング・ドライブの軌跡と写真を記録するアプリ RouteLog。記録したライドは、そのまま製本・印刷サービスに出せます。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4eedf" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#211c17" media="(prefers-color-scheme: dark)">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="RouteLog | 走った道を記録して、そのまま1冊に。">
+<meta property="og:description" content="5つのモードで軌跡と写真を記録。記録したライドは、そのまま製本・印刷サービスに出せます。">
+<meta property="og:locale" content="ja_JP">
+<!-- 公開URLが決まったら以下を有効にしてください
+<meta property="og:url" content="https://<ユーザー名>.github.io/<リポジトリ名>/">
+<meta property="og:image" content="https://<ユーザー名>.github.io/<リポジトリ名>/ogp.png">
+-->
+
+<script>
+  (function () {
+    // JSが動く環境であることを記録する（スクロール表示のCSSはこのクラスに紐づく）
+    document.documentElement.classList.add('js');
+    // 保存済みの配色設定を、描画前に適用する（切り替え時のちらつき防止）
+    try {
+      var saved = localStorage.getItem('routelog-theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    } catch (e) { /* localStorage が使えない環境では OS 設定に従う */ }
+  })();
+</script>
+
+<style>
+  :root{
+    --bg:#f4eedf;
+    --bg-alt:#eae0c8;
+    --ink:#2a2420;
+    --ink-soft:#5b5348;
+    --moss:#3f5d45;
+    --moss-deep:#2c4331;
+    --gold:#b8863b;
+    --thread:#a23b2e;
+    --rule:rgba(42,36,32,0.16);
+    --card-bg:#fbf7ec;
+    --grid-line:rgba(42,36,32,0.10);
+    --shadow:0 18px 40px -20px rgba(42,36,32,0.35);
+    --serif:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Iowan Old Style","Times New Roman",serif;
+    --sans:"Yu Gothic","YuGothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Segoe UI",sans-serif;
+    --mono:"Courier New",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#211c17;--bg-alt:#2b241d;--ink:#f1e8d6;--ink-soft:#c9bca2;
+      --moss:#6e9b76;--moss-deep:#8fbe95;--gold:#d9a857;--thread:#d9695a;
+      --rule:rgba(241,232,214,0.16);--card-bg:#2a2319;--grid-line:rgba(241,232,214,0.10);
+      --shadow:0 18px 40px -20px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#211c17;--bg-alt:#2b241d;--ink:#f1e8d6;--ink-soft:#c9bca2;
+    --moss:#6e9b76;--moss-deep:#8fbe95;--gold:#d9a857;--thread:#d9695a;
+    --rule:rgba(241,232,214,0.16);--card-bg:#2a2319;--grid-line:rgba(241,232,214,0.10);
+    --shadow:0 18px 40px -20px rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"]{
+    --bg:#f4eedf;--bg-alt:#eae0c8;--ink:#2a2420;--ink-soft:#5b5348;
+    --moss:#3f5d45;--moss-deep:#2c4331;--gold:#b8863b;--thread:#a23b2e;
+    --rule:rgba(42,36,32,0.16);--card-bg:#fbf7ec;--grid-line:rgba(42,36,32,0.10);
+    --shadow:0 18px 40px -20px rgba(42,36,32,0.35);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.85;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  img{max-width:100%;display:block;}
+  a{color:inherit;}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;text-wrap:balance;margin:0;color:var(--ink);}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:0.16em;color:var(--moss);text-transform:uppercase;}
+  .tnum{font-variant-numeric:tabular-nums;}
+  .skip-link{position:absolute;left:-9999px;top:0;background:var(--moss);color:#fbf7ec;padding:10px 16px;z-index:100;}
+  .skip-link:focus{left:0;}
+
+  header.site{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;max-width:1120px;margin:0 auto;gap:20px;}
+  .brand{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:0.02em;display:flex;align-items:baseline;gap:8px;white-space:nowrap;}
+  .brand small{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:0.06em;}
+  .nav-links{display:flex;gap:22px;font-size:13.5px;flex-wrap:wrap;}
+  .nav-links a{text-decoration:none;color:var(--ink-soft);}
+  .nav-links a:hover{color:var(--moss);}
+  .nav-right{display:flex;align-items:center;gap:12px;}
+  .nav-cta{font-family:var(--mono);font-size:12px;letter-spacing:0.06em;border:1px solid var(--ink);border-radius:2px;padding:9px 16px;text-decoration:none;color:var(--ink);transition:background .2s,color .2s;white-space:nowrap;}
+  .nav-cta:hover{background:var(--ink);color:var(--bg);}
+  .theme-toggle{background:none;border:1px solid var(--rule);border-radius:2px;color:var(--ink-soft);width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:color .2s,border-color .2s;flex:none;}
+  .theme-toggle:hover{color:var(--moss);border-color:var(--moss);}
+  .theme-toggle svg{width:17px;height:17px;}
+  @media(max-width:1040px){.nav-links{display:none;}}
+
+  .spine{position:relative;}
+  .spine::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:repeating-linear-gradient(to bottom,var(--rule) 0 6px,transparent 6px 14px);}
+
+  .hero{padding:84px 0 80px;position:relative;overflow:hidden;}
+  .hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.42;margin:18px 0 24px;max-width:20ch;}
+  .hero p.lead{font-size:16.5px;color:var(--ink-soft);max-width:58ch;margin-bottom:28px;}
+  .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px;}
+  .btn{font-family:var(--sans);font-size:14.5px;font-weight:600;padding:14px 26px;border-radius:2px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .18s ease, box-shadow .18s ease, opacity .18s ease;border:none;cursor:pointer;}
+  .btn-primary{background:var(--moss);color:#fbf7ec;}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+  .btn-ghost{border:1px solid var(--ink);color:var(--ink);background:none;}
+  .btn-ghost:hover{background:var(--ink);color:var(--bg);}
+  .btn-disabled{border:1px dashed var(--rule);color:var(--ink-soft);background:none;cursor:not-allowed;pointer-events:none;opacity:.7;}
+  .hero-note{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);display:flex;align-items:flex-start;gap:10px;max-width:62ch;}
+  .hero-note::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--thread);display:inline-block;margin-top:6px;flex:none;}
+
+  .folio{display:flex;align-items:baseline;gap:16px;margin-bottom:20px;border-top:1px solid var(--rule);padding-top:18px;}
+  .folio .no{font-family:var(--mono);font-size:12px;color:var(--ink-soft);letter-spacing:.1em;white-space:nowrap;}
+  .folio h2{font-size:clamp(22px,3vw,30px);}
+  .folio-lead{color:var(--ink-soft);font-size:15px;max-width:64ch;margin:0 0 40px;}
+
+  section{padding:76px 0;}
+  section.alt{background:var(--bg-alt);}
+
+  /* ---------- 記録モード ---------- */
+  .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:52px;}
+  .mode{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;padding:18px 14px;text-align:center;box-shadow:var(--shadow);}
+  .mode .name{font-family:var(--serif);font-size:16px;}
+  .mode .note{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:5px;line-height:1.6;}
+  @media(max-width:860px){.modes{grid-template-columns:1fr 1fr;}}
+
+  /* ---------- 特徴カード ---------- */
+  .features{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
+  .feature-card{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;padding:26px 22px;box-shadow:var(--shadow);}
+  .feature-icon{width:38px;height:38px;margin-bottom:16px;color:var(--moss);}
+  .feature-card h3{font-size:16px;margin-bottom:10px;line-height:1.5;}
+  .feature-card p{font-size:13.5px;color:var(--ink-soft);margin:0;}
+  @media(max-width:940px){.features{grid-template-columns:1fr 1fr;}}
+  @media(max-width:600px){.features{grid-template-columns:1fr;}}
+
+  /* ---------- 記録できる項目 ---------- */
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);border-radius:3px;overflow:hidden;background:var(--card-bg);box-shadow:var(--shadow);margin-bottom:44px;}
+  .metric{padding:20px 22px;border-left:1px solid var(--rule);border-top:1px solid var(--rule);}
+  .metric:nth-child(-n+3){border-top:none;}
+  .metric:nth-child(3n+1){border-left:none;}
+  .metric .label{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;}
+  .metric .value{font-family:var(--serif);font-size:19px;margin-top:5px;}
+  @media(max-width:760px){
+    .metrics{grid-template-columns:1fr 1fr;}
+    .metric{border-left:1px solid var(--rule);border-top:1px solid var(--rule);}
+    .metric:nth-child(-n+3){border-top:1px solid var(--rule);}
+    .metric:nth-child(-n+2){border-top:none;}
+    .metric:nth-child(3n+1){border-left:1px solid var(--rule);}
+    .metric:nth-child(odd){border-left:none;}
+  }
+
+  /* ---------- 機能一覧 ---------- */
+  .func-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--rule);border:1px solid var(--rule);border-radius:3px;overflow:hidden;}
+  .func{background:var(--card-bg);padding:22px 24px;}
+  .func h3{font-size:15.5px;margin-bottom:7px;}
+  .func p{font-size:13.5px;color:var(--ink-soft);margin:0;}
+  @media(max-width:760px){.func-grid{grid-template-columns:1fr;}}
+
+  /* ---------- 自動レイアウトの図解 ---------- */
+  .autolayout{display:grid;grid-template-columns:1fr auto 1.3fr;gap:24px;align-items:center;}
+  .al-panel{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;box-shadow:var(--shadow);padding:22px;}
+  .al-raw .al-label{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;}
+  .al-raw dl{margin:0;display:flex;flex-direction:column;gap:10px;}
+  .al-raw dt{font-family:var(--mono);font-size:11px;color:var(--ink-soft);}
+  .al-raw dd{margin:0;font-family:var(--serif);font-size:17px;}
+  .al-arrow{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--gold);}
+  .al-arrow svg{width:34px;height:34px;}
+  .al-arrow span{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);text-align:center;white-space:nowrap;}
+  .al-composed{padding:0;overflow:hidden;}
+  .al-composed-inner{display:grid;grid-template-columns:1fr 1fr;}
+  .al-map{padding:20px;background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/24px 24px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/24px 24px,
+      var(--card-bg);
+  }
+  .al-map svg{width:100%;height:auto;}
+  .al-side{display:flex;flex-direction:column;}
+  .al-photo{flex:1;background:linear-gradient(135deg, color-mix(in srgb, var(--moss) 22%, var(--card-bg)), color-mix(in srgb, var(--gold) 18%, var(--card-bg)));display:flex;align-items:center;justify-content:center;color:var(--ink-soft);min-height:90px;}
+  .al-photo svg{width:28px;height:28px;}
+  .al-elev{padding:14px 16px;border-top:1px solid var(--rule);}
+  .al-elev svg{width:100%;height:56px;display:block;}
+  .al-stats{grid-column:1/-1;display:flex;border-top:1px solid var(--rule);}
+  .al-stat{flex:1;padding:14px 16px;text-align:center;border-left:1px solid var(--rule);}
+  .al-stat:first-child{border-left:none;}
+  .al-stat .label{font-family:var(--mono);font-size:10px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;}
+  .al-stat .value{font-family:var(--serif);font-size:18px;margin-top:4px;}
+  .sample-caption{margin-top:18px;font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+  @media(max-width:860px){
+    .autolayout{grid-template-columns:1fr;}
+    .al-arrow{flex-direction:row;justify-content:center;}
+    .al-arrow svg{transform:rotate(90deg);}
+    .al-composed-inner{grid-template-columns:1fr;}
+  }
+
+  /* ---------- 印刷内容 ---------- */
+  .content-types{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:8px;}
+  .ct-card{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;padding:22px;box-shadow:var(--shadow);}
+  .ct-card h3{font-size:16px;margin-bottom:8px;}
+  .ct-card p{font-size:13.5px;color:var(--ink-soft);margin:0;}
+  @media(max-width:860px){.content-types{grid-template-columns:1fr;}}
+
+  /* ---------- 料金・仕様の表 ---------- */
+  .table-wrap{overflow-x:auto;margin:0 0 32px;}
+  table.dt{width:100%;border-collapse:collapse;background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;overflow:hidden;box-shadow:var(--shadow);font-size:14px;}
+  table.dt caption{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase;padding:14px 18px 0;}
+  table.dt th,table.dt td{padding:12px 18px;text-align:left;border-top:1px solid var(--rule);}
+  table.dt thead th{font-family:var(--serif);font-size:15px;font-weight:600;border-top:none;}
+  table.dt tbody th{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);font-weight:400;white-space:nowrap;}
+  table.dt td.tnum, table.dt th.tnum{font-variant-numeric:tabular-nums;}
+
+  .spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;margin-bottom:36px;}
+  .spec-item dt{font-family:var(--mono);font-size:11.5px;color:var(--moss);letter-spacing:.05em;margin-bottom:6px;}
+  .spec-item dd{margin:0;font-size:14.5px;line-height:1.7;}
+  @media(max-width:760px){.spec-grid{grid-template-columns:1fr;}}
+
+  .price-note{background:color-mix(in srgb, var(--gold) 12%, var(--card-bg));border:1px solid color-mix(in srgb, var(--gold) 40%, var(--rule));border-radius:3px;padding:16px 20px;font-size:13.5px;color:var(--ink-soft);margin-bottom:36px;}
+  .price-note b{color:var(--ink);}
+
+  /* ---------- ご利用の流れ ---------- */
+  .flow-list{display:flex;flex-direction:column;}
+  .flow-item{display:grid;grid-template-columns:64px 1fr;gap:22px;padding:26px 0;border-top:1px solid var(--rule);}
+  .flow-item:first-child{border-top:none;}
+  .flow-num{font-family:var(--serif);font-size:20px;color:var(--moss);width:52px;height:52px;border-radius:50%;background:var(--card-bg);border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;}
+  .flow-body h3{font-size:16.5px;margin-bottom:8px;}
+  .flow-body p{font-size:14px;color:var(--ink-soft);margin:0;max-width:64ch;}
+
+  /* ---------- よくある質問 ---------- */
+  .faq-list{display:flex;flex-direction:column;gap:12px;}
+  .faq-item{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;overflow:hidden;}
+  .faq-item summary{padding:18px 20px;cursor:pointer;font-family:var(--serif);font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;}
+  .faq-item summary::-webkit-details-marker{display:none;}
+  .faq-item summary::after{content:"+";font-family:var(--mono);font-size:18px;color:var(--moss);flex:none;transition:transform .2s ease;}
+  .faq-item[open] summary::after{transform:rotate(45deg);}
+  .faq-item p{margin:0;padding:0 20px 20px;font-size:14px;color:var(--ink-soft);}
+
+  /* ---------- 特定商取引法に基づく表記 ---------- */
+  .legal{background:var(--card-bg);border:1px solid var(--rule);border-radius:3px;padding:8px 0;}
+  .legal-note{padding:22px 26px 6px;font-size:13px;color:var(--ink-soft);}
+  .legal-note b{color:var(--thread);}
+  .legal-wrap{overflow-x:auto;}
+  .legal-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .legal-table th,.legal-table td{padding:14px 26px;text-align:left;border-top:1px solid var(--rule);vertical-align:top;}
+  .legal-table th{font-family:var(--mono);font-size:12px;color:var(--ink-soft);font-weight:400;white-space:nowrap;width:34%;}
+  .legal-table td em{color:var(--thread);font-style:normal;}
+
+  /* ---------- 最終CTA ---------- */
+  .final{text-align:center;padding:96px 0 104px;}
+  .final h2{font-size:clamp(26px,3.6vw,38px);margin:0 auto 18px;max-width:20ch;}
+  .final p{color:var(--ink-soft);max-width:48ch;margin:0 auto 30px;font-size:15px;}
+  .final .hero-ctas{justify-content:center;}
+  .store-note{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin-top:14px;}
+
+  footer{border-top:1px solid var(--rule);padding:36px 0;font-family:var(--mono);font-size:12px;color:var(--ink-soft);}
+  .footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%;}
+
+  /* スクロール表示はJSが動く場合のみ適用する（JS無効時に本文が消えないようにするため） */
+  .js .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease, transform .6s ease;}
+  .js .reveal.in{opacity:1;transform:none;}
+  @media (prefers-reduced-motion: reduce){
+    .js .reveal{opacity:1;transform:none;transition:none;}
+    .btn-primary:hover{transform:none;}
+  }
+  a:focus-visible, button:focus-visible, summary:focus-visible{outline:2px solid var(--moss);outline-offset:3px;}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">本文へスキップ</a>
+
+<header class="site">
+  <div class="nav">
+    <div class="brand">RouteLog <small>ROUTE &amp; PHOTO LOGGER</small></div>
+    <nav class="nav-links" aria-label="メインメニュー">
+      <a href="#modes">記録モード</a>
+      <a href="#features">アプリの特徴</a>
+      <a href="#functions">機能一覧</a>
+      <a href="#print">製本・印刷</a>
+      <a href="#pricing">料金</a>
+      <a href="#flow">注文の流れ</a>
+      <a href="#faq">よくある質問</a>
+    </nav>
+    <div class="nav-right">
+      <button class="theme-toggle" type="button" id="themeToggle" aria-label="配色（ライト／ダーク）を切り替える" title="配色を切り替える">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3a9 9 0 000 18z" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+      <a class="nav-cta" href="#features">特徴を見る</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">RouteLog — 軌跡と写真の記録アプリ</span>
+      <h1>走った道を記録して、<br>そのまま1冊に。</h1>
+      <p class="lead">
+        サイクリング、ランニング、ウォーキング、ツーリング、ドライブ。
+        RouteLogは、GPSの軌跡と道中の写真をまとめて残すためのアプリです。
+        記録したライドは、そのまま製本・印刷サービスに出して、手に取れる1冊にできます。
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#features">アプリの特徴を見る</a>
+        <a class="btn btn-ghost" href="#print">製本・印刷サービスを見る</a>
+      </div>
+      <div class="hero-note">スマートフォンをポケットに入れたままでも、バックグラウンドで記録を続けます。</div>
+    </div>
+  </section>
+
+  <section id="modes" class="spine">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 01</span><h2>5つの記録モード</h2></div>
+      <p class="folio-lead reveal">移動手段に合わせてモードを選ぶと、GPSの判定基準や消費カロリーの計算がそのモードに合わせて切り替わります。</p>
+      <div class="modes">
+        <div class="mode reveal"><div class="name">サイクリング</div><div class="note">自転車</div></div>
+        <div class="mode reveal"><div class="name">ランニング</div><div class="note">走る</div></div>
+        <div class="mode reveal"><div class="name">ウォーキング</div><div class="note">歩く</div></div>
+        <div class="mode reveal"><div class="name">ツーリング</div><div class="note">バイク</div></div>
+        <div class="mode reveal"><div class="name">ドライブ</div><div class="note">自動車</div></div>
+      </div>
+
+      <div class="folio reveal"><span class="no">記録項目</span><h2>1回のライドで残るもの</h2></div>
+      <div class="metrics reveal">
+        <div class="metric"><div class="label">距離</div><div class="value">走行距離（km）</div></div>
+        <div class="metric"><div class="label">走行時間</div><div class="value">一時停止を除く実走行時間</div></div>
+        <div class="metric"><div class="label">平均速度</div><div class="value">km/h</div></div>
+        <div class="metric"><div class="label">最高速度</div><div class="value">km/h</div></div>
+        <div class="metric"><div class="label">獲得標高</div><div class="value">上りの累積（m）</div></div>
+        <div class="metric"><div class="label">消費カロリー</div><div class="value">kcal</div></div>
+      </div>
+      <p class="sample-caption reveal">このほか、タイトル・コメント・写真付きのピンをライドごとに記録できます。</p>
+    </div>
+  </section>
+
+  <section id="features" class="alt">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 02</span><h2>アプリの特徴</h2></div>
+      <div class="features">
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M4 18c2-6 5-9 8-9s4 2 8 1"/><circle cx="4" cy="18" r="1.6" fill="currentColor" stroke="none"/><circle cx="20" cy="10" r="1.6" fill="currentColor" stroke="none"/>
+          </svg>
+          <h3>ぶれない軌跡を残す、6段階のノイズ除去</h3>
+          <p>測位精度・異常な速度・GPS飛び・微小な揺れ・静止を順に判定し、最後に平滑化。地図上の線が実際に通った道からずれにくくなります。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 5.5h3"/><circle cx="12" cy="17" r="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+          <h3>画面を閉じても、記録は止まらない</h3>
+          <p>バックグラウンドに回っても測位を継続。端末の都合でアプリが終了させられても、記録側が自動で再開するので走行データが失われません。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>
+          </svg>
+          <h3>写真とコメントを、地図の上に置ける</h3>
+          <p>気になった場所でピンを打ち、写真とコメントを添えて記録。ピンの地名は自動で取得されるので、後から見て場所がすぐわかります。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 21c-4-3.5-6.5-6.5-6.5-10a6.5 6.5 0 1113 0c0 3.5-2.5 6.5-6.5 10z"/><circle cx="12" cy="10.5" r="2.4"/>
+          </svg>
+          <h3>近くの給水スポットがわかる</h3>
+          <p>コンビニ・自動販売機・スーパー・ドラッグストア・売店・道の駅を地図上に表示。探す種別と検索範囲は設定で変えられます。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="functions" class="spine">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 03</span><h2>そのほかの機能</h2></div>
+      <div class="func-grid">
+        <div class="func reveal">
+          <h3>3種類の地図から選べる</h3>
+          <p>標準（OpenStreetMap）、地形（OpenTopoMap）、サイクリング向け（CyclOSM）を切り替えられます。</p>
+        </div>
+        <div class="func reveal">
+          <h3>1時間後の天気がわかる</h3>
+          <p>現在地の気温・降水確率・天気を表示。走り出す前に、雨に降られるかどうかの見当がつきます。</p>
+        </div>
+        <div class="func reveal">
+          <h3>月別・年別の集計</h3>
+          <p>活動回数・距離・時間・獲得標高・消費カロリーを期間ごとに集計。前の期間との比較や、モード別の内訳も見られます。</p>
+        </div>
+        <div class="func reveal">
+          <h3>続けた分だけ増えるバッジ</h3>
+          <p>1km以上の活動365回ごとに達成バッジ。履歴を整理しても、これまでの達成実績は減りません。</p>
+        </div>
+        <div class="func reveal">
+          <h3>ライドを書き出して共有できる</h3>
+          <p>軌跡・写真・記録をまとめた専用ファイル（.rtlog）として書き出し、ほかの端末のRouteLogに取り込めます。</p>
+        </div>
+        <div class="func reveal">
+          <h3>体格に合わせたカロリー計算</h3>
+          <p>身長・体重・年齢・性別の設定をもとに消費カロリーを算出します。</p>
+        </div>
+        <div class="func reveal">
+          <h3>GPS取得間隔を選べる</h3>
+          <p>1〜30秒の範囲で設定可能（既定は2秒）。停止中は自動的に間隔を落として、バッテリーの消費を抑えます。</p>
+        </div>
+        <div class="func reveal">
+          <h3>ライト／ダークテーマ</h3>
+          <p>端末の設定に合わせるほか、ライト・ダークを固定で選ぶこともできます。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="print" class="alt">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 04</span><h2>製本・印刷サービス — 記録を、手に取れる形に</h2></div>
+      <p class="folio-lead reveal">アプリでライドを選ぶだけで、地図・統計・標高プロファイル・撮影写真が見開きのデザインに自動で組まれます。手作業でのアルバム編集は必要ありません。</p>
+
+      <div class="autolayout reveal">
+        <div class="al-panel al-raw">
+          <div class="al-label">アプリ内のライド記録</div>
+          <dl>
+            <div><dt>ライド</dt><dd>榛名山ヒルクライム</dd></div>
+            <div><dt>距離</dt><dd class="tnum">42.3 km</dd></div>
+            <div><dt>獲得標高</dt><dd class="tnum">1,180 m</dd></div>
+            <div><dt>撮影写真</dt><dd class="tnum">18 枚</dd></div>
+          </dl>
+        </div>
+        <div class="al-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>
+          <span>自動で<br>レイアウト</span>
+        </div>
+        <div class="al-panel al-composed">
+          <div class="al-composed-inner">
+            <div class="al-map">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <polyline points="20,170 45,150 40,120 75,110 80,80 115,75 120,45 155,38 165,20"
+                          fill="none" stroke="var(--thread)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="20" cy="170" r="4" fill="var(--moss)"/>
+                <circle cx="165" cy="20" r="4" fill="var(--gold)"/>
+              </svg>
+            </div>
+            <div class="al-side">
+              <div class="al-photo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>
+                </svg>
+              </div>
+              <div class="al-elev">
+                <svg viewBox="0 0 160 50" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline points="0,42 20,38 35,30 55,32 70,18 90,20 110,10 130,14 160,4" fill="none" stroke="var(--gold)" stroke-width="2"/>
+                  <polygon points="0,42 20,38 35,30 55,32 70,18 90,20 110,10 130,14 160,4 160,50 0,50" fill="var(--gold)" opacity="0.12"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="al-stats">
+            <div class="al-stat"><div class="label">距離</div><div class="value tnum">42.3 km</div></div>
+            <div class="al-stat"><div class="label">獲得標高</div><div class="value tnum">1,180 m</div></div>
+            <div class="al-stat"><div class="label">写真</div><div class="value tnum">18 枚</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="sample-caption reveal">※上記は自動レイアウトの仕組みを説明するための仕上がりイメージです。実際のデザインとは異なります。</p>
+
+      <div class="folio reveal" style="margin-top:64px;"><span class="no">印刷内容</span><h2>選べる印刷内容</h2></div>
+      <div class="content-types">
+        <article class="ct-card reveal">
+          <h3>ルートシート</h3>
+          <p>地図・走行ルート・統計データ・標高プロファイルをまとめた1枚。</p>
+        </article>
+        <article class="ct-card reveal">
+          <h3>インデックスシート</h3>
+          <p>撮影地点（ピン）の一覧表。</p>
+        </article>
+        <article class="ct-card reveal">
+          <h3>フォトプリント</h3>
+          <p>撮影した写真そのものの印刷（写真がある場合のみ選択可）。</p>
+        </article>
+      </div>
+
+      <div class="folio reveal" style="margin-top:64px;"><span class="no">安心のしくみ</span><h2>注文まわりで気をつけていること</h2></div>
+      <div class="features">
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="4" rx="1"/>
+          </svg>
+          <h3>ライド単位できれいにまとまる</h3>
+          <p>複数の記録をまとめて注文しても、1回のライドごとに整理されて表示・計算されるので、後から見返しやすい構成になります。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/>
+          </svg>
+          <h3>見た金額と、届く金額が一致する</h3>
+          <p>画面表示・確認ダイアログ・注文メール・注文データが、すべて同じ計算から作られています。注文後に金額が変わることがありません。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.6"/>
+          </svg>
+          <h3>変更・キャンセルもきちんと区別</h3>
+          <p>注文番号とリビジョンで管理しているため、送信し直し・内容変更・キャンセル依頼を取り違えません。</p>
+        </article>
+        <article class="feature-card reveal">
+          <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8L14.5 10"/>
+          </svg>
+          <h3>特定商取引法に対応</h3>
+          <p>引渡時期・返品特約・支払条件などを法定表記として整理し、最終確認画面でも要旨を明示します。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="spine">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 05</span><h2>料金・仕様</h2></div>
+      <p class="folio-lead reveal">印刷内容・サイズ・用紙・製本の有無・部数を、ライドごとに選べます。</p>
+
+      <div class="price-note reveal">
+        <b>ご注意:</b> 以下はアプリ内の価格ロジックを参考にした一例です。実際のサービス公開時は、最新の料金表をあらためてご確認ください。
+      </div>
+
+      <div class="table-wrap reveal">
+        <table class="dt">
+          <caption>基本料金</caption>
+          <tbody>
+            <tr><th scope="row">印刷基本料金（1ライドあたり）</th><td class="tnum">¥1,500</td></tr>
+            <tr><th scope="row">製本（アルバム綴じ）費用（1ライドあたり・選択時のみ）</th><td class="tnum">¥3,000</td></tr>
+            <tr><th scope="row">送料（全国一律）</th><td class="tnum">¥800</td></tr>
+            <tr><th scope="row">代金引換手数料（選択時のみ）</th><td class="tnum">¥400</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table class="dt">
+          <caption>シート類 単価（1部あたり）</caption>
+          <thead><tr><th scope="col">サイズ</th><th scope="col">基本単価</th><th scope="col">光沢紙</th><th scope="col">マット紙</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A4</th><td class="tnum">¥500</td><td class="tnum">+¥100</td><td class="tnum">+¥150</td></tr>
+            <tr><th scope="row">L / 2L / KG</th><td class="tnum">¥350</td><td class="tnum">+¥100</td><td class="tnum">+¥150</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table class="dt">
+          <caption>フォトプリント 単価（1枚×部数）</caption>
+          <thead><tr><th scope="col">サイズ</th><th scope="col">基本単価</th><th scope="col">光沢紙</th><th scope="col">マット紙</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A4</th><td class="tnum">¥250</td><td class="tnum">+¥20</td><td class="tnum">+¥30</td></tr>
+            <tr><th scope="row">L</th><td class="tnum">¥80</td><td class="tnum">+¥20</td><td class="tnum">+¥30</td></tr>
+            <tr><th scope="row">2L</th><td class="tnum">¥180</td><td class="tnum">+¥20</td><td class="tnum">+¥30</td></tr>
+            <tr><th scope="row">KG</th><td class="tnum">¥120</td><td class="tnum">+¥20</td><td class="tnum">+¥30</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <dl class="spec-grid reveal">
+        <div class="spec-item"><dt>用紙サイズ</dt><dd>A4 / L判 / 2L判 / KGサイズ</dd></div>
+        <div class="spec-item"><dt>用紙の種類（仕上げ）</dt><dd>普通紙 / 光沢紙（グロッシー） / マット紙</dd></div>
+        <div class="spec-item"><dt>用紙の向き</dt><dd>縦（ポートレート） / 横（ランドスケープ）<br>※ルートシート・インデックスシートのみ選択可（フォトプリントは対象外）</dd></div>
+        <div class="spec-item"><dt>製本オプション</dt><dd>アルバム綴じ（製本）をライド単位で選択可能（印刷のみ／製本ありを個別に選べます）</dd></div>
+        <div class="spec-item"><dt>部数</dt><dd>1〜99部まで選択可能</dd></div>
+        <div class="spec-item"><dt>写真の個別選択</dt><dd>初期状態は全選択。必要な写真だけに絞り込むことも可能</dd></div>
+        <div class="spec-item"><dt>お支払い方法</dt><dd>代金引換 / 銀行振込 / その他</dd></div>
+        <div class="spec-item"><dt>お届け希望日時</dt><dd>午前中 / 12-14時 / 14-16時 / 16-18時 / 18-20時 / 19-21時</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="flow" class="alt">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 06</span><h2>注文の流れ</h2></div>
+      <div class="flow-list">
+        <div class="flow-item reveal">
+          <div class="flow-num">01</div>
+          <div class="flow-body">
+            <h3>印刷内容を選ぶ</h3>
+            <p>アプリで対象のライドを選択。ルートシート・インデックスシート・フォトプリントが自動でリストアップされます。製本するかどうかもここで選択できます。</p>
+          </div>
+        </div>
+        <div class="flow-item reveal">
+          <div class="flow-num">02</div>
+          <div class="flow-body">
+            <h3>お届け先を入力</h3>
+            <p>氏名・住所・電話番号・配達希望日時を入力します（郵便番号から住所を自動補完）。</p>
+          </div>
+        </div>
+        <div class="flow-item reveal">
+          <div class="flow-num">03</div>
+          <div class="flow-body">
+            <h3>お支払い・最終確認</h3>
+            <p>支払方法を選び、金額内訳を最終確認して送信します。</p>
+          </div>
+        </div>
+        <div class="flow-item reveal">
+          <div class="flow-num">04</div>
+          <div class="flow-body">
+            <h3>注文送信</h3>
+            <p>アプリが注文データと写真をひとつにまとめ、メールで送信します（実際の送信操作はご自身で行っていただきます）。</p>
+          </div>
+        </div>
+        <div class="flow-item reveal">
+          <div class="flow-num">05</div>
+          <div class="flow-body">
+            <h3>受注・製作・発送</h3>
+            <p>注文データをもとに製本・印刷を行い、指定の日時に配送します。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="spine">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">CH. 07</span><h2>よくある質問</h2></div>
+      <div class="faq-list">
+        <details class="faq-item reveal">
+          <summary>自転車以外でも使えますか?</summary>
+          <p>はい。サイクリングのほか、ランニング・ウォーキング・ツーリング（バイク）・ドライブ（自動車）の5モードに対応しています。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>記録中にほかのアプリを使っても大丈夫ですか?</summary>
+          <p>問題ありません。バックグラウンドでも測位を継続します。端末の都合でアプリが終了させられた場合も、記録側が自動で再開します。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>バッテリーの消費が心配です。</summary>
+          <p>GPSの取得間隔を1〜30秒の範囲で変更できます（既定は2秒）。また、停止中は自動的に間隔を落として消費を抑えます。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>記録したライドを別の端末に移せますか?</summary>
+          <p>専用ファイル（.rtlog）として書き出し、ほかの端末のRouteLogに取り込めます。軌跡・写真・記録がひとまとめになっています。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>製本（アルバム綴じ）は必ず必要ですか?</summary>
+          <p>いいえ。印刷のみ／製本ありを、ライドごとに個別に選択できます。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>注文後に金額が変わることはありますか?</summary>
+          <p>画面表示・確認ダイアログ・注文メール・注文データは同じ計算から作られているため、確認した金額と届く金額が一致する設計です。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>注文を間違えた場合や、キャンセルしたい場合は?</summary>
+          <p>注文番号とリビジョン管理により、送信し直しや内容変更、キャンセル依頼を区別できるようになっています。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>写真を全部ではなく、一部だけ印刷したい場合は?</summary>
+          <p>初期状態では撮影した写真が全選択されていますが、必要な写真だけに絞り込むことも可能です。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="legal" class="alt">
+    <div class="wrap">
+      <div class="folio reveal"><span class="no">法定表記</span><h2>特定商取引法に基づく表記</h2></div>
+      <div class="legal reveal">
+        <p class="legal-note">以下は特定商取引法に基づく表記のひな形です。<b>事業者情報・引渡時期・返品特約などは、実際の公開前に正式な内容へ差し替えてください。</b></p>
+        <div class="legal-wrap">
+          <table class="legal-table">
+            <tbody>
+              <tr><th scope="row">販売事業者</th><td><em>[事業者名を記載]</em></td></tr>
+              <tr><th scope="row">運営統括責任者</th><td><em>[責任者氏名を記載]</em></td></tr>
+              <tr><th scope="row">所在地</th><td><em>[所在地を記載]</em></td></tr>
+              <tr><th scope="row">電話番号</th><td><em>[電話番号を記載]</em></td></tr>
+              <tr><th scope="row">メールアドレス</th><td><em>[メールアドレスを記載]</em></td></tr>
+              <tr><th scope="row">販売価格</th><td>各注文確認画面に表示する金額（消費税込）</td></tr>
+              <tr><th scope="row">お支払い方法</th><td>代金引換 / 銀行振込 / その他</td></tr>
+              <tr><th scope="row">お支払い時期</th><td><em>[支払いタイミングを記載]</em></td></tr>
+              <tr><th scope="row">引渡時期</th><td><em>[納期の目安を記載]</em></td></tr>
+              <tr><th scope="row">返品・キャンセルについて</th><td><em>[返品特約の内容を記載]</em>。注文番号・リビジョン管理により変更・キャンセルのご依頼を区別して受け付けます。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2 class="reveal">まずは、次の1回を記録することから。</h2>
+      <p class="reveal">RouteLogで記録したライドは、いつでも1冊にまとめられます。</p>
+      <div class="hero-ctas reveal">
+        <span class="btn btn-disabled" aria-disabled="true">App Store で入手（準備中）</span>
+        <span class="btn btn-disabled" aria-disabled="true">Google Play で入手（準備中）</span>
+      </div>
+      <div class="store-note reveal">配信開始時期は追ってお知らせします。</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>RouteLog — 軌跡と写真の記録アプリ</span>
+    <span><a href="#legal">特定商取引法に基づく表記</a></span>
+    <span>地図データ: OpenStreetMap 系タイル / 天気: Open-Meteo</span>
+  </div>
+</footer>
+
+<script>
+  // 配色の切り替え
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var current = root.getAttribute('data-theme');
+      if (!current) {
+        current = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('routelog-theme', next); } catch (e) { /* 保存できなくても表示は切り替わる */ }
+    });
+  })();
+
+  // スクロールに応じた表示
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      Array.prototype.forEach.call(els, function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    Array.prototype.forEach.call(els, function (el) { io.observe(el); });
+  })();
+</script>
+
+</body>
+</html>
